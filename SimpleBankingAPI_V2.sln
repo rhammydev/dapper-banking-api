@@ -1,0 +1,16 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleBankingAPI_V2", "SimpleBankingAPI_V2.csproj", "{B90CBF1D-339E-40A0-9B61-9EC97B75CC90}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B90CBF1D-339E-40A0-9B61-9EC97B75CC90}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B90CBF1D-339E-40A0-9B61-9EC97B75CC90}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B90CBF1D-339E-40A0-9B61-9EC97B75CC90}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B90CBF1D-339E-40A0-9B61-9EC97B75CC90}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
