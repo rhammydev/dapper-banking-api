@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using SimpleBankingAPI_V2.Data;
 using SimpleBankingAPI_V2.Models;
@@ -11,41 +12,77 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
 
     public async Task<bool> EmailExistsAsync(string email)
     {
-        using var connection = await _connectionFactory.CreateConnectionAsync();
-        const string query = "SELECT COUNT(1) FROM Accounts WHERE LOWER(Email) = LOWER(@Email)";
-        var count = await connection.QuerySingleOrDefaultAsync<int>(query, new { Email = email });
+        const string query = """
+                             SELECT 
+                                 COUNT(1) 
+                             FROM 
+                                 Accounts 
+                             WHERE 
+                                 LOWER(Email) = LOWER(@Email)
+                             """;
+        var count = await WithConnectionAsync(c => c
+            .QuerySingleOrDefaultAsync<int>(query, new { Email = email }));
         return count > 0;
     }
 
     public async Task<Account?> GetAccountByNumberAsync(string accountNumber)
     {
-        using var connection = await _connectionFactory.CreateConnectionAsync();
-        const string sql = "SELECT * FROM Accounts WHERE AccountNumber = @accountNumber";
-        return await connection.QuerySingleOrDefaultAsync<Account>(sql, new { AccountNumber = accountNumber });
+        const string sql = """
+                           SELECT
+                               *
+                           FROM
+                               Accounts
+                           WHERE
+                               AccountNumber = @accountNumber;
+                           """;
+        return await WithConnectionAsync(c => c
+            .QuerySingleOrDefaultAsync<Account>(sql, new { AccountNumber = accountNumber }));
     }
 
     public async Task<IEnumerable<Account>> GetActiveAccountsAsync()
     {
-        using var connection = await _connectionFactory.CreateConnectionAsync();
         const string sql = """
-                           SELECT * FROM Accounts
-                           WHERE isDeleted = 0
+                           SELECT 
+                               *
+                           FROM 
+                               Accounts
+                           WHERE 
+                               IsDeleted = 0
                            """;
-        var result = await connection.QueryAsync<Account>(sql);
+        var result = await WithConnectionAsync(c => c.QueryAsync<Account>(sql));
         return result.ToList(); 
     }
 
     public async Task<Account> AddAccountAsync(Account account)
     {
-        using var connection = await _connectionFactory.CreateConnectionAsync();
         account.Id = Guid.NewGuid();
-        account.isDeleted = false;
+        account.IsDeleted = false;
         const string sql = """
-                           INSERT INTO Accounts (Id, FirstName, LastName, AccountNumber, PhoneNumber, Email, Balance, isDeleted, CreatedAt) 
-                           VALUES (@Id, @FirstName, @LastName, @AccountNumber, @PhoneNumber, @Email, @Balance, @isDeleted, @CreatedAt);
+                           INSERT INTO Accounts (
+                            Id,
+                            FirstName,
+                            LastName,
+                            AccountNumber,
+                            PhoneNumber,
+                            Email,
+                            Balance, 
+                            IsDeleted, 
+                            CreatedAt
+                            ) 
+                           VALUES (
+                            @Id,
+                            @FirstName,
+                            @LastName,
+                            @AccountNumber,
+                            @PhoneNumber,
+                            @Email,
+                            @Balance,
+                            @IsDeleted,
+                            @CreatedAt
+                            );
                            """;
 
-        await connection.ExecuteAsync(sql, account);
+        await WithConnectionAsync(c => c.ExecuteAsync(sql, account));
         return account;
     }
 
@@ -58,7 +95,7 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
                                LastName = @LastName,
                                PhoneNumber = @PhoneNumber,
                                Balance = @Balance,
-                               isDeleted = @isDeleted
+                               IsDeleted = @IsDeleted
                            WHERE AccountNumber = @AccountNumber
                            """;
 
@@ -70,8 +107,33 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
        using var connection = await _connectionFactory.CreateConnectionAsync();
        transaction.Id = Guid.NewGuid();
        const string sql = """
-                          INSERT INTO Transactions (Id, AccountNumber, TransactionType, Description, Amount, Naration, Reference, SenderAccountNumber, SenderName, ReceiverAccountNumber, ReceiverName, Date)
-                          VALUES (@Id, @AccountNumber, @TransactionType, @Description, @Amount, @Naration, @Reference, @SenderAccountNumber, @SenderName, @ReceiverAccountNumber, @ReceiverName, @Date);
+                          INSERT INTO Transactions (
+                            Id, 
+                            AccountNumber, 
+                            TransactionType, 
+                            Description, 
+                            Amount, 
+                            Naration, 
+                            Reference, 
+                            SenderAccountNumber, 
+                            SenderName, 
+                            ReceiverAccountNumber, 
+                            ReceiverName, 
+                            Date)
+                          VALUES (
+                            @Id,
+                            @AccountNumber,
+                            @TransactionType,
+                            @Description,
+                            @Amount,
+                            @Naration,
+                            @Reference,
+                            @SenderAccountNumber,
+                            @SenderName,
+                            @ReceiverAccountNumber,
+                            @ReceiverName,
+                            @Date
+                            );
                           """;
        await connection.ExecuteAsync(sql, transaction);
     }
@@ -81,8 +143,34 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
        using var connection = await _connectionFactory.CreateConnectionAsync();
        foreach (var t in transactions) t.Id = Guid.NewGuid();
        const string sql = """
-                          INSERT INTO Transactions (Id, AccountNumber, TransactionType, Description, Amount, Naration, SenderAccountNumber, SenderName, ReceiverAccountNumber, ReceiverName, Date)
-                          VALUES (@Id, @AccountNumber, @TransactionType, @Description, @Amount, @Naration, @SenderAccountNumber, @SenderName, @ReceiverAccountNumber, @ReceiverName, @Date);
+                          INSERT INTO Transactions (
+                            Id, 
+                            AccountNumber, 
+                            TransactionType, 
+                            Description, 
+                            Amount, 
+                            Naration, 
+                            Reference, 
+                            SenderAccountNumber, 
+                            SenderName, 
+                            ReceiverAccountNumber, 
+                            ReceiverName, 
+                            Date
+                            )
+                          VALUES (
+                            @Id,
+                            @AccountNumber,
+                            @TransactionType,
+                            @Description,
+                            @Amount,
+                            @Naration,
+                            @Reference,
+                            @SenderAccountNumber,
+                            @SenderName,
+                            @ReceiverAccountNumber,
+                            @ReceiverName,
+                            @Date
+                            );
                           """;
        await connection.ExecuteAsync(sql, transactions);
     }
@@ -91,7 +179,14 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
     {
         using var connection = await _connectionFactory.CreateConnectionAsync();
         const string sql = """
-                            SELECT * FROM Transactions WHERE AccountNumber = @AccountNumber ORDER BY Date ASC;
+                            SELECT 
+                                *
+                            FROM 
+                                Transactions 
+                            WHERE 
+                                AccountNumber = @AccountNumber 
+                            ORDER BY 
+                                Date ASC;
                             """;
         var result = await connection.QueryAsync<Transaction>(sql, new { AccountNumber = accountNumber });
         return result.ToList();
@@ -116,13 +211,39 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
                                          LastName = @LastName,
                                          PhoneNumber = @PhoneNumber,
                                          Balance = @Balance,
-                                         isDeleted = @isDeleted
+                                         IsDeleted = @IsDeleted
                                      WHERE AccountNumber = @AccountNumber
                                      """;
 
             const string insertSql = """
-                                     INSERT INTO Transactions (Id, AccountNumber, TransactionType, Description, Amount, Naration, SenderAccountNumber, SenderName, ReceiverAccountNumber, ReceiverName, Date)
-                                     VALUES (@Id, @AccountNumber, @TransactionType, @Description, @Amount, @Naration, @SenderAccountNumber, @SenderName, @ReceiverAccountNumber, @ReceiverName, @Date);
+                                     INSERT INTO Transactions (
+                                        Id, 
+                                        AccountNumber, 
+                                        TransactionType, 
+                                        Description, 
+                                        Amount, 
+                                        Naration, 
+                                        Reference, 
+                                        SenderAccountNumber, 
+                                        SenderName, 
+                                        ReceiverAccountNumber, 
+                                        ReceiverName, 
+                                        Date
+                                        )
+                                     VALUES (
+                                        @Id,
+                                        @AccountNumber,
+                                        @TransactionType,
+                                        @Description,
+                                        @Amount,
+                                        @Naration,
+                                        @Reference,
+                                        @SenderAccountNumber,
+                                        @SenderName,
+                                        @ReceiverAccountNumber,
+                                        @ReceiverName,
+                                        @Date
+                                        );
                                      """;
 
             await connection.ExecuteAsync(updateSql, senderAccount, tx);
@@ -136,5 +257,11 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
             tx.Rollback();
             throw;
         }
+    }
+    
+    private async Task<T> WithConnectionAsync<T>(Func<IDbConnection, Task<T>> action)
+    {
+        using var connection = await _connectionFactory.CreateConnectionAsync();
+        return await action(connection);
     }
 }

@@ -117,9 +117,9 @@ public class BankingService(
         {
             var account = await _repository.GetAccountByNumberAsync(accountNumber);
             if (account == null) return ApiResponse<bool>.FailureResponse("Account number not found");
-            if (account.isDeleted) return ApiResponse<bool>.FailureResponse("This account has already been deleted.");
+            if (account.IsDeleted) return ApiResponse<bool>.FailureResponse("This account has already been deleted.");
 
-            account.isDeleted = true;
+            account.IsDeleted = true;
             await _repository.UpdateAccountAsync(account);
 
             await _emailService.SendAccountDeletionEmailAsync(
@@ -142,9 +142,9 @@ public class BankingService(
         {
             var account = await _repository.GetAccountByNumberAsync(accountNumber);
             if (account == null) return ApiResponse<bool>.FailureResponse("Account number not found");
-            if (!account.isDeleted) return ApiResponse<bool>.FailureResponse("This account has already been activated.");
+            if (!account.IsDeleted) return ApiResponse<bool>.FailureResponse("This account has already been activated.");
 
-            account.isDeleted = false;
+            account.IsDeleted = false;
             await _repository.UpdateAccountAsync(account);
 
             await _emailService.SendAccountReactivationEmailAsync(
@@ -191,12 +191,12 @@ public class BankingService(
                 return ApiResponse<TransferSummary>.FailureResponse("Sender account number or receiver account not found");
             }
 
-            if (senderAccount.isDeleted)
+            if (senderAccount.IsDeleted)
             {
                 return ApiResponse<TransferSummary>.FailureResponse($"This account {senderAccount.AccountNumber} has been deactivated. Please contact our support team for assistance.");
             }
 
-            if (receiverAccount.isDeleted)
+            if (receiverAccount.IsDeleted)
             {
                 return ApiResponse<TransferSummary>.FailureResponse($"This account {receiverAccount.AccountNumber} has been deactivated. Please contact our support team for assistance.");
             }
@@ -495,7 +495,7 @@ public class BankingService(
             return ApiResponse<T>.FailureResponse($"Account number {accountNumber} not found");
         }
 
-        if (account.isDeleted)
+        if (account.IsDeleted)
         {
             return ApiResponse<T>.FailureResponse("This account has been deactivated. Please contact our support team for assistance.");
         }
