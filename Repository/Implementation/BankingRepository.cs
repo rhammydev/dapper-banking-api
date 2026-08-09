@@ -199,7 +199,7 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
         Transaction creditTransaction)
     {
         using var connection = await _connectionFactory.CreateConnectionAsync();
-        using var tx = connection.BeginTransaction();
+        using var transaction = connection.BeginTransaction();
         try
         {
             debitTransaction.Id = Guid.NewGuid();
@@ -246,15 +246,15 @@ public class BankingRepository(IDbConnectionFactory connectionFactory) : IBankin
                                         );
                                      """;
 
-            await connection.ExecuteAsync(updateSql, senderAccount, tx);
-            await connection.ExecuteAsync(updateSql, receiverAccount, tx);
-            await connection.ExecuteAsync(insertSql, new[] { debitTransaction, creditTransaction }, tx);
+            await connection.ExecuteAsync(updateSql, senderAccount, transaction);
+            await connection.ExecuteAsync(updateSql, receiverAccount, transaction);
+            await connection.ExecuteAsync(insertSql, new[] { debitTransaction, creditTransaction }, transaction);
 
-            tx.Commit();
+            transaction.Commit();
         }
         catch
         {
-            tx.Rollback();
+            transaction.Rollback();
             throw;
         }
     }
